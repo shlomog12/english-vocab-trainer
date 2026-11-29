@@ -64,6 +64,41 @@ textarea{font-size:13px;min-height:90px;direction:ltr}
 .form{display:grid;gap:8px}
 .form .two{display:grid;grid-template-columns:1fr 90px;gap:8px}
 input[type=number]{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px}
+.mboard{position:relative;display:grid;grid-template-columns:1fr 64px 1fr;margin-top:6px}
+.mboard svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.mcol{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.mi{position:relative;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;font-size:15px;min-height:44px;display:flex;align-items:center;word-break:break-word}
+.mi.en{direction:ltr;font-weight:600}
+.mi .dot{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--card);border:2px solid var(--mute)}
+.mi.he .dot{left:-7px}.mi.en .dot{right:-7px}
+.mi.sel{border-color:var(--acc);background:var(--acc2)}
+.mi.linked .dot{background:var(--acc);border-color:var(--acc)}
+.mi.ok{border-color:var(--ok);background:var(--okbg)}.mi.ok .dot{background:var(--ok);border-color:var(--ok)}
+.mi.bad{border-color:var(--bad);background:var(--badbg)}.mi.bad .dot{background:var(--bad);border-color:var(--bad)}
+#printarea{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  body>*:not(#printarea){display:none!important}
+  #printarea{display:block}
+  @page{size:A4;margin:12mm}
+}
+.ppage{break-after:page;page-break-after:always;color:#000;font-family:Arial,sans-serif}
+.ppage:last-child{break-after:auto;page-break-after:auto}
+.ppage h2{font-size:20px;margin:0 0 4px}
+.ppage .pmeta{display:flex;justify-content:space-between;font-size:13px;color:#444;margin-bottom:6px}
+.ppage .pname{font-size:15px;margin:10px 0 8px}
+.ppage .pins{font-size:14px;margin-bottom:12px;color:#222}
+.prow{display:grid;grid-template-columns:1fr 34% 1fr;align-items:center;min-height:13mm;break-inside:avoid}
+.prow .ph,.prow .pe{display:flex;align-items:center;gap:8px;font-size:16px}
+.prow .ph{justify-content:flex-start}
+.prow .pe{direction:ltr;justify-content:flex-start;font-weight:600}
+.prow .pd{flex:none;width:0;height:0;border:5px solid #000;border-radius:50%}
+.prow .ph .pd{margin-right:auto}.prow .pe .pd{margin-left:auto}
+.prow .pn{flex:none;color:#555;font-size:13px;font-weight:400;min-width:18px}
+.pkey{columns:2;font-size:14px;column-gap:24px}
+.pkey div{break-inside:avoid;margin-bottom:12px}
+.pkey b{display:block;margin-bottom:2px}
+.pkey span{display:inline-block;direction:ltr;margin-left:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -83,6 +118,7 @@ input[type=number]{font:inherit;width:100%;padding:11px;border-radius:10px;borde
   <div id="toast" style="position:fixed;left:10px;right:10px;bottom:10px;text-align:center;font-size:14px;color:var(--bad);background:var(--badbg);border-radius:10px;padding:8px 10px;empty-cells:hide"></div>
   <style>#toast:empty{display:none}</style>
 </div>
+<div id="printarea"></div>
 
 <script src="data.js"></script>
 <script>
@@ -261,14 +297,14 @@ var LESSONS=[1,2,3,4,5,6,7];
 
 // ---------- state ----------
 var KEY="eng-s3-2026-v1";
-var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false}};
+var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false},mt:{n:6,pn:10,key:true}};
 // state saved by the first GitHub-pages version (same word ids) is carried over once
 function migrateOld(){try{var o=JSON.parse(localStorage.getItem("eng-vocab-trainer-v1")||"null");if(!o)return null;
   return {known:o.known||{},removed:o.removed||{},dir:o.dir,custom:(o.custom||[]).map(function(c){return {id:c.id,sem:"c26",lesson:String(c.lesson),en:c.en,he:c.he,ex:c.ex||""}})}}catch(e){return null}}
 try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(!sv)sv=migrateOld();if(sv){S.known=sv.known||{};S.custom=sv.custom||[];S.removed=sv.removed||{};if(typeof sv.fopen==="boolean")S.fopen=sv.fopen;S.sel=sv.sel||S.sel;
   (function(){var o=S.sel,m={},old=false,k;for(k in o){if(k.indexOf(":")<0)old=true}
-  if(old){if(o[5]===undefined)o[5]=1;for(k in o){if(o[k])m["c26:"+k]=1}S.sel=m}})();S.dir=sv.dir||S.dir;S.tab=sv.tab||S.tab;S.auto=!!sv.auto;if(sv.listen){for(var lk in sv.listen)S.listen[lk]=sv.listen[lk]}}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({known:S.known,custom:S.custom,removed:S.removed,fopen:S.fopen,sel:S.sel,dir:S.dir,tab:S.tab,auto:S.auto,listen:S.listen}))}catch(e){}}
+  if(old){if(o[5]===undefined)o[5]=1;for(k in o){if(o[k])m["c26:"+k]=1}S.sel=m}})();S.dir=sv.dir||S.dir;S.tab=sv.tab||S.tab;S.auto=!!sv.auto;if(sv.listen){for(var lk in sv.listen)S.listen[lk]=sv.listen[lk]}if(sv.mt){for(var mk in sv.mt)S.mt[mk]=sv.mt[mk]}}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({known:S.known,custom:S.custom,removed:S.removed,fopen:S.fopen,sel:S.sel,dir:S.dir,tab:S.tab,auto:S.auto,listen:S.listen,mt:S.mt}))}catch(e){}}
 function applyUserWords(){
   var ws=BASE_WORDS.filter(function(w){return !S.removed[w.id]});
   S.custom.forEach(function(c){ws.push({id:c.id,sem:c.sem,lesson:String(c.lesson),en:c.en,he:c.he,ex:c.ex||"",v:false,custom:true})});
@@ -304,7 +340,7 @@ function front(w){return S.dir==="en2he"?w.en:w.he}
 function back(w){return S.dir==="en2he"?w.he:w.en}
 function isEnFront(){return S.dir==="en2he"}
 
-function resetPractice(){P.queue=shuffle(pool()).map(function(w){return w.id});P.i=0;P.flip=false;P.ans=null;P.fb=null;P.score={ok:0,bad:0};P.msg="";P.spoken=null;stopListen();L.list=[];makeOpts()}
+function resetPractice(){P.queue=shuffle(pool()).map(function(w){return w.id});P.i=0;P.flip=false;P.ans=null;P.fb=null;P.score={ok:0,bad:0};P.msg="";P.spoken=null;stopListen();L.list=[];makeOpts();mReset()}
 function cur(){return BYID[P.queue[P.i]]}
 function makeOpts(){
   var w=cur();P.opts=[];P.ans=null;
@@ -342,7 +378,7 @@ function renderTop(){
   var sel=selected(),kn=sel.filter(function(w){return S.known[w.id]}).length;
   q("stats").innerHTML='<span>נבחרו: <b>'+sel.length+'</b></span><span>ידועות: <b>'+kn+'</b></span><span>לתרגול: <b>'+(sel.length-kn)+'</b></span>';
   q("barfill").style.width=(sel.length?Math.round(kn/sel.length*100):0)+"%";
-  var tabs=[["cards","כרטיסיות"],["quiz","בחירה"],["type","הקלדה"],["listen","🎧 האזנה"],["list","רשימה"],["known","ידועות ("+Object.keys(S.known).filter(function(k){return BYID[k]}).length+")"]];
+  var tabs=[["cards","כרטיסיות"],["quiz","בחירה"],["type","הקלדה"],["match","🔗 התאמה"],["listen","🎧 האזנה"],["list","רשימה"],["known","ידועות ("+Object.keys(S.known).filter(function(k){return BYID[k]}).length+")"]];
   q("tabs").innerHTML=tabs.map(function(t){return '<button class="tab'+(S.tab===t[0]?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>'}).join("");
 }
 function dirBar(){
@@ -453,7 +489,7 @@ function renderKnown(){
 }
 function render(){
   renderTop();
-  ({cards:renderCards,quiz:renderQuiz,type:renderType,listen:renderListen,list:renderList,known:renderKnown})[S.tab]();
+  ({cards:renderCards,quiz:renderQuiz,type:renderType,match:renderMatch,listen:renderListen,list:renderList,known:renderKnown})[S.tab]();
   autoSpeak();
 }
 
@@ -607,6 +643,179 @@ function renderListen(){
    '<p class="lbl" style="margin-top:10px">טיפ לנסיעה: השאר את המסך דלוק וחבר לבלוטות׳ לרכב. אם המסך ננעל, הדפדפן עלול להפסיק את ההקראה. צריך קול עברי מותקן במכשיר.</p></div>';
 }
 
+// ---------- matching (draw a line between each Hebrew word and its English translation) ----------
+var M={q:[],he:[],en:[],links:{},sel:null,checked:false,total:0,done:0,ok:0,bad:0,drag:null};
+var HE_LETTERS="אבגדהוזחטיכלמנסעפצקרשת";
+// takes up to n words from the list, skipping words whose English or Hebrew text already appears (they would be ambiguous)
+function takeDistinct(list,n){
+  var ue={},uh={},pick=[],rest=[];
+  list.forEach(function(w){
+    var ke=norm(w.en),kh=norm(w.he);
+    if(pick.length<n&&!ue[ke]&&!uh[kh]){pick.push(w);ue[ke]=1;uh[kh]=1}else rest.push(w);
+  });
+  return {pick:pick,rest:rest};
+}
+function mReset(){M.q=shuffle(pool());M.total=M.q.length;M.done=0;M.ok=0;M.bad=0;mRound()}
+function mRound(){
+  var t=takeDistinct(M.q,S.mt.n);M.q=t.rest;
+  M.he=shuffle(t.pick).map(function(w){return w.id});
+  M.en=shuffle(t.pick).map(function(w){return w.id});
+  M.links={};M.sel=null;M.checked=false;M.drag=null;
+}
+function mPartner(side,id){
+  if(side==="he")return M.links[id]||null;
+  for(var k in M.links)if(M.links[k]===id)return k;
+  return null;
+}
+function mCorrect(he,en){var a=BYID[he],b=BYID[en];return !!(a&&b&&(a.id===b.id||norm(a.en)===norm(b.en)||norm(a.he)===norm(b.he)))}
+function mLink(he,en){
+  var oh=mPartner("en",en);if(oh)delete M.links[oh];
+  M.links[he]=en;M.sel=null;
+}
+function mItem(side,id){
+  var w=BYID[id],linked=!!mPartner(side,id),c="mi "+side;
+  if(M.checked&&linked){var he=side==="he"?id:mPartner("en",id);c+=mCorrect(he,M.links[he])?" ok":" bad"}
+  else if(linked)c+=" linked";
+  if(M.sel&&M.sel.side===side&&M.sel.id===id)c+=" sel";
+  return '<div class="'+c+'" data-side="'+side+'" data-id="'+esc(id)+'">'+esc(side==="he"?w.he:w.en)+'<span class="dot"></span></div>';
+}
+function renderMatch(){
+  if(!selected().length){q("main").innerHTML='<div class="panel empty">בחר לפחות שיעור אחד למעלה.</div>';return}
+  var n=pool().length;
+  var opts=function(k,vals){return '<select class="sel" data-act="mset" data-k="'+k+'">'+vals.map(function(v){return '<option value="'+v+'"'+(+S.mt[k]===v?' selected':'')+'>'+v+'</option>'}).join("")+'</select>'};
+  var h='<div class="panel">';
+  if(!n)h+='<div class="empty">אין מילים לתרגול – כל המילים בשיעורים שנבחרו מסומנות כידועות.</div>';
+  else if(!M.he.length){
+    h+='<div class="empty">🎉 סיימת את כל המילים!'+((M.ok+M.bad)?'<br>נכון: '+M.ok+' · שגוי: '+M.bad:'')+'<br><br><button class="btn pri" data-act="mrestart">התחל מחדש</button></div>';
+  }else{
+    var linked=Object.keys(M.links).length;
+    h+='<div class="row" style="justify-content:space-between;margin-bottom:6px"><label class="lbl" style="margin:0">זוגות בכל סבב '+opts("n",[4,5,6,8,10])+'</label>'+
+      '<span class="lbl" style="margin:0">'+(M.done+M.he.length)+' / '+M.total+'</span></div>'+
+      '<p class="lbl">מתח קו מכל מילה בעברית לתרגום שלה באנגלית: גרור מנקודה לנקודה, או לחץ על מילה ואחר כך על התרגום. לחיצה על מילה מחוברת מנתקת אותה.</p>'+
+      '<div class="mboard" id="mboard"><svg id="msvg"></svg><div class="mcol">'+M.he.map(function(id){return mItem("he",id)}).join("")+'</div><div></div>'+
+      '<div class="mcol">'+M.en.map(function(id){return mItem("en",id)}).join("")+'</div></div>';
+    if(!M.checked){
+      h+='<div class="row c" style="margin-top:14px"><button class="btn" data-act="mclear"'+(linked?'':' disabled')+'>נקה קווים</button>'+
+        '<button class="btn pri" data-act="mcheck"'+(linked?'':' disabled')+'>בדוק ('+linked+'/'+M.he.length+')</button></div>';
+    }else{
+      var good=M.he.filter(function(id){return M.links[id]&&mCorrect(id,M.links[id])}).length,all=good===M.he.length;
+      h+='<div class="fb '+(all?'ok':'bad')+'" style="text-align:center">'+(all?'✓ מצוין! כל הזוגות נכונים':'נכון: '+good+' מתוך '+M.he.length)+'</div>'+
+        '<div class="row c" style="margin-top:12px">'+(all?'':'<button class="btn" data-act="mretry">נסה שוב את השגויות</button><button class="btn" data-act="msolve">הצג פתרון</button>')+
+        (good?'<button class="btn ok" data-act="mknown">סמן נכונות כידועות ✓</button>':'')+
+        '<button class="btn pri" data-act="mnext">'+(M.q.length?'סבב הבא ←':'סיום')+'</button></div>';
+    }
+  }
+  h+='</div>';
+  var pc=pool().length,pages=pc?Math.ceil(pc/S.mt.pn):0;
+  h+='<div class="panel"><p class="lbl">🖨 דפי עבודה להדפסה – אותו תרגיל על נייר, עם כל המילים הלא ידועות מהשיעורים שבחרת (בסדר אקראי חדש בכל הדפסה).</p>'+
+    '<div class="row" style="gap:12px"><label class="lbl" style="margin:0">מילים בדף '+opts("pn",[6,8,10,12,15])+'</label>'+
+    '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="mset" data-k="key"'+(S.mt.key?' checked':'')+'> דף פתרונות בסוף</label></div>'+
+    '<div class="row" style="margin-top:10px"><button class="btn pri" data-act="mprint"'+(pc?'':' disabled')+'>🖨 הדפס / שמור כ-PDF</button><span class="lbl" style="margin:0">'+pc+' מילים · בערך '+pages+' דפים</span></div></div>';
+  q("main").innerHTML=h;
+  mDraw();
+}
+function mPoint(el,board){
+  var r=el.getBoundingClientRect(),b=board.getBoundingClientRect(),he=el.dataset.side==="he";
+  return {x:(he?r.left:r.right)-b.left,y:r.top+r.height/2-b.top};
+}
+function mLine(a,b,color,dash){return '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+color+'" stroke-width="3" stroke-linecap="round"'+(dash?' stroke-dasharray="6 6"':'')+'/>'}
+function mEl(side,id){var els=document.querySelectorAll('#mboard .mi[data-side="'+side+'"]');for(var i=0;i<els.length;i++)if(els[i].dataset.id===id)return els[i];return null}
+function mDraw(){
+  var board=q("mboard"),svg=q("msvg");if(!board||!svg)return;
+  var cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue("--acc").trim(),ok=cs.getPropertyValue("--ok").trim(),bad=cs.getPropertyValue("--bad").trim(),mute=cs.getPropertyValue("--mute").trim();
+  var h="";
+  for(var he in M.links){
+    var a=mEl("he",he),b=mEl("en",M.links[he]);if(!a||!b)continue;
+    h+=mLine(mPoint(a,board),mPoint(b,board),M.checked?(mCorrect(he,M.links[he])?ok:bad):acc);
+  }
+  if(M.solve)M.he.forEach(function(he){
+    if(M.links[he]&&mCorrect(he,M.links[he]))return;
+    var en=M.en.filter(function(e){return mCorrect(he,e)})[0],a=mEl("he",he),b=en&&mEl("en",en);
+    if(a&&b)h+=mLine(mPoint(a,board),mPoint(b,board),ok,true);
+  });
+  if(M.drag&&M.drag.moved){var a2=mEl(M.drag.side,M.drag.id);if(a2)h+=mLine(mPoint(a2,board),{x:M.drag.x,y:M.drag.y},mute,true)}
+  svg.innerHTML=h;
+}
+function mTap(side,id){
+  if(M.checked)return;
+  if(M.sel&&M.sel.side!==side){
+    var he=side==="he"?id:M.sel.id,en=side==="en"?id:M.sel.id;
+    if(M.links[he])delete M.links[he];
+    mLink(he,en);renderMatch();return;
+  }
+  if(M.sel&&M.sel.id===id){M.sel=null;renderMatch();return}
+  var p=mPartner(side,id);
+  if(p){if(side==="he")delete M.links[id];else delete M.links[p]}
+  M.sel={side:side,id:id};renderMatch();
+}
+document.addEventListener("pointerdown",function(e){
+  var el=e.target.closest&&e.target.closest("#mboard .mi");if(!el||M.checked)return;
+  e.preventDefault();
+  M.drag={side:el.dataset.side,id:el.dataset.id,sx:e.clientX,sy:e.clientY,moved:false,x:0,y:0};
+});
+document.addEventListener("pointermove",function(e){
+  var d=M.drag;if(!d)return;
+  if(!d.moved&&Math.abs(e.clientX-d.sx)+Math.abs(e.clientY-d.sy)<8)return;
+  d.moved=true;
+  var b=q("mboard");if(!b)return;var r=b.getBoundingClientRect();
+  d.x=e.clientX-r.left;d.y=e.clientY-r.top;mDraw();
+});
+document.addEventListener("pointerup",function(e){
+  var d=M.drag;if(!d)return;M.drag=null;
+  if(!d.moved){mTap(d.side,d.id);return}
+  var t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest&&t.closest("#mboard .mi");
+  if(el&&el.dataset.side!==d.side){
+    var he=d.side==="he"?d.id:el.dataset.id,en=d.side==="en"?d.id:el.dataset.id;
+    if(M.links[he])delete M.links[he];
+    mLink(he,en);renderMatch();
+  }else mDraw();
+});
+document.addEventListener("pointercancel",function(){if(M.drag){M.drag=null;mDraw()}});
+window.addEventListener("resize",mDraw);
+function mCheck(){
+  M.checked=true;M.solve=false;
+  M.he.forEach(function(id){if(M.links[id]&&mCorrect(id,M.links[id]))M.ok++;else M.bad++});
+  renderMatch();
+}
+function mNext(){M.done+=M.he.length;M.solve=false;mRound();renderMatch()}
+function mRetry(){
+  for(var he in M.links)if(!mCorrect(he,M.links[he]))delete M.links[he];
+  M.checked=false;M.solve=false;M.sel=null;renderMatch();
+}
+function mKnown(){
+  M.he.forEach(function(id){if(M.links[id]&&mCorrect(id,M.links[id]))S.known[id]=1});
+  save();renderTop();mNext();
+}
+function printSheets(){
+  var words=shuffle(pool());if(!words.length)return;
+  var per=Math.ceil(words.length/Math.ceil(words.length/S.mt.pn)),pages=[];
+  function fits(pg,w,max){return pg.length<max&&!pg.some(function(x){return norm(x.en)===norm(w.en)||norm(x.he)===norm(w.he)})}
+  function place(w,max){for(var i=0;i<pages.length;i++)if(fits(pages[i],w,max)){pages[i].push(w);return true}return false}
+  words.forEach(function(w){if(!place(w,per))pages.push([w])});
+  // a nearly empty last page (left with words that clash with others) is spread over the other pages instead
+  var last=pages[pages.length-1];
+  if(pages.length>1&&last.length<per/2){pages.pop();last.forEach(function(w){if(!place(w,per+2))pages.push([w])})}
+  var lessons=[];pool().forEach(function(w){var l=SEMBY[w.sem].short+" ש"+w.lesson;if(lessons.indexOf(l)<0)lessons.push(l)});
+  var lt=lessons.length<=8?lessons.join(", "):lessons.length+" שיעורים";
+  var h="",keys=[];
+  pages.forEach(function(pg,pi){
+    var hes=shuffle(pg),ens=shuffle(pg);
+    h+='<div class="ppage" dir="rtl"><h2>דף עבודה – התאמת מילים</h2><div class="pmeta"><span>'+esc(lt)+'</span><span>דף '+(pi+1)+' מתוך '+pages.length+'</span></div>'+
+      '<div class="pname">שם: ____________________ &nbsp;&nbsp; תאריך: ______________</div>'+
+      '<div class="pins">מתחו קו מכל מילה בעברית לתרגום שלה באנגלית (או כתבו ליד כל מילה באנגלית את האות של התרגום).</div>';
+    for(var i=0;i<pg.length;i++){
+      h+='<div class="prow"><div class="ph"><span class="pn">'+HE_LETTERS[i]+'.</span><span>'+esc(hes[i].he)+'</span><span class="pd"></span></div><div></div>'+
+        '<div class="pe"><span class="pn">'+(i+1)+'.</span><span>'+esc(ens[i].en)+'</span><span class="pd"></span></div></div>';
+    }
+    h+='</div>';
+    keys.push(ens.map(function(w,i){return '<span>'+(i+1)+' → '+HE_LETTERS[hes.indexOf(w)]+'</span>'}).join(""));
+  });
+  if(S.mt.key)h+='<div class="ppage" dir="rtl"><h2>פתרונות</h2><div class="pins">מספר המילה באנגלית – האות של התרגום בעברית</div><div class="pkey">'+
+    keys.map(function(k,i){return '<div><b>דף '+(i+1)+'</b>'+k+'</div>'}).join("")+'</div></div>';
+  q("printarea").innerHTML=h;
+  setTimeout(function(){window.print()},50);
+}
+
 // ---------- events ----------
 var TOUCHED=false;
 ["pointerdown","keydown","touchstart"].forEach(function(t){document.addEventListener(t,function(){TOUCHED=true},true)});
@@ -637,6 +846,7 @@ document.addEventListener("change",function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.act==="dir"){S.dir=t.value;save();resetPractice();render()}
   else if(t.dataset&&t.dataset.act==="lset"){S.listen[t.dataset.k]=t.type==="checkbox"?t.checked:+t.value;save()}
+  else if(t.dataset&&t.dataset.act==="mset"){var mk=t.dataset.k;S.mt[mk]=t.type==="checkbox"?t.checked:+t.value;save();if(mk==="n")mReset();renderMatch()}
 });
 document.addEventListener("click",function(e){
   var el=e.target.closest("[data-act]");if(!el||el.tagName==="SELECT")return;
@@ -669,6 +879,14 @@ document.addEventListener("click",function(e){
     case"restore":unknown(v);resetPractice();render();break;
     case"restoreall":S.known={};save();resetPractice();render();break;
     case"addword":addWord();break;
+    case"mclear":M.links={};M.sel=null;renderMatch();break;
+    case"mcheck":mCheck();break;
+    case"mretry":mRetry();break;
+    case"msolve":M.solve=true;mDraw();break;
+    case"mnext":mNext();break;
+    case"mknown":mKnown();break;
+    case"mrestart":mReset();renderMatch();break;
+    case"mprint":printSheets();break;
     case"del":deleteWord(v);break;
     case"undelete":delete S.removed[v];save();applyUserWords();resetPractice();render();break;
     case"copy":

@@ -1,6 +1,6 @@
 # English Vocab Trainer
 
-Hebrew/English vocabulary practice (cards, quiz, typing) and a listening mode that reads the words aloud
+Hebrew/English vocabulary practice (cards, quiz, typing, matching by drawing lines, with printable matching worksheets) and a listening mode that reads the words aloud
 with the browser's own voices. Static site, no build step.
 
 - `index.html` – the app
