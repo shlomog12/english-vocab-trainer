@@ -98,6 +98,12 @@ input[type=number]{font:inherit;width:100%;padding:11px;border-radius:10px;borde
 .pkey{columns:2;font-size:14px;column-gap:24px}
 .pkey div{break-inside:avoid;margin-bottom:12px}
 .pkey b{display:block;margin-bottom:2px}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:42mm;border-top:1px dashed #999;border-right:1px dashed #999}
+.pcard{position:relative;border-left:1px dashed #999;border-bottom:1px dashed #999;display:flex;align-items:center;justify-content:center;text-align:center;padding:7mm 3mm 4mm;overflow:hidden}
+.pcard .cw{font-size:19px;line-height:1.25;word-break:break-word}.pcard .cw.s{font-size:15px}.pcard .cw.xs{font-size:12px}
+.pcard.en .cw{font-weight:700}
+.pcard .ct,.pcard .cl{position:absolute;top:2mm;font-size:9px;color:#777}
+.pcard .ct{right:2.5mm}.pcard .cl{left:2.5mm;font-weight:700}
 .pkey span{display:inline-block;direction:ltr;margin-left:12px;white-space:nowrap}
 </style>
 </head>
@@ -297,7 +303,7 @@ var LESSONS=[1,2,3,4,5,6,7];
 
 // ---------- state ----------
 var KEY="eng-s3-2026-v1";
-var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false},mt:{n:6,pn:10,key:true}};
+var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false},mt:{n:6,pn:10,key:true,unk:true}};
 // state saved by the first GitHub-pages version (same word ids) is carried over once
 function migrateOld(){try{var o=JSON.parse(localStorage.getItem("eng-vocab-trainer-v1")||"null");if(!o)return null;
   return {known:o.known||{},removed:o.removed||{},dir:o.dir,custom:(o.custom||[]).map(function(c){return {id:c.id,sem:"c26",lesson:String(c.lesson),en:c.en,he:c.he,ex:c.ex||""}})}}catch(e){return null}}
@@ -706,11 +712,17 @@ function renderMatch(){
     }
   }
   h+='</div>';
-  var pc=pool().length,pages=pc?Math.ceil(pc/S.mt.pn):0;
-  h+='<div class="panel"><p class="lbl">🖨 דפי עבודה להדפסה – אותו תרגיל על נייר, עם כל המילים הלא ידועות מהשיעורים שבחרת (בסדר אקראי חדש בכל הדפסה).</p>'+
+  var pg=printGroups(),pc=0;pg.forEach(function(g){pc+=g.words.length});
+  var dis=pc?'':' disabled';
+  h+='<div class="panel"><p class="lbl">🖨 הדפסה לפי שיעורים – כל שיעור מתחיל בדף משלו (לפי השיעורים שבחרת למעלה).</p>'+
+    '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="mset" data-k="unk"'+(S.mt.unk?' checked':'')+'> רק מילים שעוד לא ידועות</label>'+
+    '<div class="lbl" style="margin-top:6px">'+pg.length+' שיעורים · '+pc+' מילים</div>'+
+    '<p class="lbl" style="margin-top:12px"><b>דפי עבודה</b> – מתיחת קווים על נייר, בסדר אקראי חדש בכל הדפסה.</p>'+
     '<div class="row" style="gap:12px"><label class="lbl" style="margin:0">מילים בדף '+opts("pn",[6,8,10,12,15])+'</label>'+
     '<label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox" data-act="mset" data-k="key"'+(S.mt.key?' checked':'')+'> דף פתרונות בסוף</label></div>'+
-    '<div class="row" style="margin-top:10px"><button class="btn pri" data-act="mprint"'+(pc?'':' disabled')+'>🖨 הדפס / שמור כ-PDF</button><span class="lbl" style="margin:0">'+pc+' מילים · בערך '+pages+' דפים</span></div></div>';
+    '<div class="row" style="margin-top:8px"><button class="btn pri" data-act="mprint"'+dis+'>🖨 הדפס דפי עבודה</button></div>'+
+    '<p class="lbl" style="margin-top:14px"><b>קלפים למשחק זיכרון</b> – קלף באנגלית וקלף בעברית לכל מילה, 24 קלפים בדף לגזירה לפי הקווים המקווקווים. על כל קלף רשום השיעור, כך שקל להפריד בין החבילות.</p>'+
+    '<div class="row"><button class="btn pri" data-act="mcards"'+dis+'>🃏 הדפס קלפים</button></div></div>';
   q("main").innerHTML=h;
   mDraw();
 }
@@ -786,34 +798,62 @@ function mKnown(){
   M.he.forEach(function(id){if(M.links[id]&&mCorrect(id,M.links[id]))S.known[id]=1});
   save();renderTop();mNext();
 }
+// words to print, one group per lesson (in lesson order); words whose English or Hebrew repeats inside a lesson are dropped
+function printGroups(){
+  var src=S.mt.unk?pool():selected(),groups=[],by={};
+  src.forEach(function(w){
+    var k=w.sem+":"+w.lesson,g=by[k];
+    if(!g){g=by[k]={title:SEMBY[w.sem].name+" · שיעור "+w.lesson,tag:SEMBY[w.sem].short+" · ש"+w.lesson,words:[],ue:{},uh:{}};groups.push(g)}
+    var ke=norm(w.en),kh=norm(w.he);
+    if(g.ue[ke]||g.uh[kh])return;
+    g.ue[ke]=g.uh[kh]=1;g.words.push(w);
+  });
+  return groups;
+}
+function printNow(h){q("printarea").innerHTML=h;setTimeout(function(){window.print()},50)}
 function printSheets(){
-  var words=shuffle(pool());if(!words.length)return;
-  var per=Math.ceil(words.length/Math.ceil(words.length/S.mt.pn)),pages=[];
-  function fits(pg,w,max){return pg.length<max&&!pg.some(function(x){return norm(x.en)===norm(w.en)||norm(x.he)===norm(w.he)})}
-  function place(w,max){for(var i=0;i<pages.length;i++)if(fits(pages[i],w,max)){pages[i].push(w);return true}return false}
-  words.forEach(function(w){if(!place(w,per))pages.push([w])});
-  // a nearly empty last page (left with words that clash with others) is spread over the other pages instead
-  var last=pages[pages.length-1];
-  if(pages.length>1&&last.length<per/2){pages.pop();last.forEach(function(w){if(!place(w,per+2))pages.push([w])})}
-  var lessons=[];pool().forEach(function(w){var l=SEMBY[w.sem].short+" ש"+w.lesson;if(lessons.indexOf(l)<0)lessons.push(l)});
-  var lt=lessons.length<=8?lessons.join(", "):lessons.length+" שיעורים";
+  var groups=printGroups();if(!groups.length)return;
+  var pages=[];
+  groups.forEach(function(g){
+    var ws=shuffle(g.words),cnt=Math.ceil(ws.length/S.mt.pn),per=Math.ceil(ws.length/cnt);
+    for(var i=0;i<cnt;i++)pages.push({g:g,words:ws.slice(i*per,(i+1)*per),n:i+1,of:cnt});
+  });
   var h="",keys=[];
-  pages.forEach(function(pg,pi){
-    var hes=shuffle(pg),ens=shuffle(pg);
-    h+='<div class="ppage" dir="rtl"><h2>דף עבודה – התאמת מילים</h2><div class="pmeta"><span>'+esc(lt)+'</span><span>דף '+(pi+1)+' מתוך '+pages.length+'</span></div>'+
+  pages.forEach(function(pg){
+    var hes=shuffle(pg.words),ens=shuffle(pg.words),sub=pg.of>1?" (דף "+pg.n+" מתוך "+pg.of+")":"";
+    h+='<div class="ppage" dir="rtl"><h2>דף עבודה – התאמת מילים</h2><div class="pmeta"><span><b>'+esc(pg.g.title)+'</b>'+sub+'</span><span>'+hes.length+' מילים</span></div>'+
       '<div class="pname">שם: ____________________ &nbsp;&nbsp; תאריך: ______________</div>'+
       '<div class="pins">מתחו קו מכל מילה בעברית לתרגום שלה באנגלית (או כתבו ליד כל מילה באנגלית את האות של התרגום).</div>';
-    for(var i=0;i<pg.length;i++){
+    for(var i=0;i<hes.length;i++){
       h+='<div class="prow"><div class="ph"><span class="pn">'+HE_LETTERS[i]+'.</span><span>'+esc(hes[i].he)+'</span><span class="pd"></span></div><div></div>'+
         '<div class="pe"><span class="pn">'+(i+1)+'.</span><span>'+esc(ens[i].en)+'</span><span class="pd"></span></div></div>';
     }
     h+='</div>';
-    keys.push(ens.map(function(w,i){return '<span>'+(i+1)+' → '+HE_LETTERS[hes.indexOf(w)]+'</span>'}).join(""));
+    keys.push({t:pg.g.tag+sub,k:ens.map(function(w,i){return '<span>'+(i+1)+' → '+HE_LETTERS[hes.indexOf(w)]+'</span>'}).join("")});
   });
   if(S.mt.key)h+='<div class="ppage" dir="rtl"><h2>פתרונות</h2><div class="pins">מספר המילה באנגלית – האות של התרגום בעברית</div><div class="pkey">'+
-    keys.map(function(k,i){return '<div><b>דף '+(i+1)+'</b>'+k+'</div>'}).join("")+'</div></div>';
-  q("printarea").innerHTML=h;
-  setTimeout(function(){window.print()},50);
+    keys.map(function(k){return '<div><b>'+esc(k.t)+'</b>'+k.k+'</div>'}).join("")+'</div></div>';
+  printNow(h);
+}
+// memory game: one card with the English word and one with the Hebrew word, every lesson on its own pages
+var CARDS_PER_PAGE=24;
+function cardSize(t){var n=t.length;return n>34?" xs":n>20?" s":""}
+function printCards(){
+  var groups=printGroups();if(!groups.length)return;
+  var h="";
+  groups.forEach(function(g){
+    var cards=[];
+    g.words.forEach(function(w){cards.push({t:w.en,en:true},{t:w.he,en:false})});
+    cards=shuffle(cards);
+    var cnt=Math.ceil(cards.length/CARDS_PER_PAGE);
+    for(var i=0;i<cnt;i++){
+      h+='<div class="ppage cpage" dir="rtl"><div class="pmeta"><span><b>קלפים למשחק זיכרון – '+esc(g.title)+'</b>'+(cnt>1?' (דף '+(i+1)+' מתוך '+cnt+')':'')+'</span><span>'+g.words.length+' זוגות</span></div><div class="cgrid">'+
+        cards.slice(i*CARDS_PER_PAGE,(i+1)*CARDS_PER_PAGE).map(function(c){
+          return '<div class="pcard'+(c.en?' en':'')+'"><span class="ct">'+esc(g.tag)+'</span><span class="cl">'+(c.en?'EN':'עב')+'</span><div class="cw'+cardSize(c.t)+'" dir="'+(c.en?'ltr':'rtl')+'">'+esc(c.t)+'</div></div>'}).join("")+
+        '</div></div>';
+    }
+  });
+  printNow(h);
 }
 
 // ---------- events ----------
@@ -887,6 +927,7 @@ document.addEventListener("click",function(e){
     case"mknown":mKnown();break;
     case"mrestart":mReset();renderMatch();break;
     case"mprint":printSheets();break;
+    case"mcards":printCards();break;
     case"del":deleteWord(v);break;
     case"undelete":delete S.removed[v];save();applyUserWords();resetPractice();render();break;
     case"copy":
