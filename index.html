@@ -274,7 +274,28 @@ var RAW=[
 [7,"Cyprus","קפריסין",""],
 [7,"Take – took","לקחת – לקח",""],
 [7,"Teach – taught","ללמד – לימד",""],
-[7,"Bring – brought","להביא – הביא",""]
+[7,"Bring – brought","להביא – הביא",""],
+[8,"Holocaust","שואה","The holocaust is one of the darkest chapters in modern history."],
+[8,"Complicated","מסובך","The plan was too complicated to explain in a few words."],
+[8,"Insecure","חסר ביטחון","He felt insecure about speaking in front of the whole team."],
+[8,"Immature","לא בוגר","His immature reaction surprised everyone at the meeting."],
+[8,"To knock","לדפוק","Please knock before you enter the office."],
+[8,"Knocking","דפיקה","I heard a soft knocking at the door late at night."],
+[8,"Ill","חולה","She stayed home because her son was ill."],
+[8,"To join","להצטרף","More than fifty employees decided to join the workshop."],
+[8,"Successful","מוצלח","The operation was successful beyond all expectations."],
+[8,"Music band","להקה","My brother plays the guitar in a music band on weekends."],
+[8,"To break up","להתפרק / להיפרד","The band decided to break up after ten years together."],
+[8,"Symbol","סמל","The dove is a symbol of peace all over the world."],
+[8,"Fears","פחדים","He managed to overcome his fears before the big interview."],
+[8,"Death","מוות","His death was hard for the fans."],
+[8,"A member","חבר (בקבוצה)","She has been a member of the team for five years."],
+[8,"Separated","פרוד / מופרד","After the war, many families were separated for years."],
+[8,"Membership","חברות","His membership in the organization was renewed last month."],
+[8,"Influence","השפעה",""],
+[8,"Musician","מוזיקאי",""],
+[8,"Those","אלה / ההם",""],
+[8,"Equal","שווה",""]
 ];
 var SEMS=[
  {id:"a25",name:"סמסטר א׳ 2025",short:"א׳25",year:2025},
@@ -299,11 +320,11 @@ WORDS=WORDS.map(function(w,i){return {w:w,i:i}}).sort(function(a,b){return SEMBY
 var BASE_WORDS=WORDS.slice();
 WORDS.forEach(function(w){var s=SEMBY[w.sem];if(s.lessons.indexOf(w.lesson)<0)s.lessons.push(w.lesson)});
 function ltag(w){return '<span class="ltag">'+SEMBY[w.sem].short+' · ש'+esc(w.lesson)+'</span>'}
-var LESSONS=[1,2,3,4,5,6,7];
+var LESSONS=[1,2,3,4,5,6,7,8];
 
 // ---------- state ----------
 var KEY="eng-s3-2026-v1";
-var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false},mt:{n:6,pn:10,key:true,unk:true}};
+var S={custom:[],removed:{},known:{},sel:{"c26:1":1,"c26:2":1,"c26:3":1,"c26:4":1,"c26:5":1,"c26:6":1,"c26:7":1,"c26:8":1},fopen:false,dir:"en2he",tab:"cards",auto:false,listen:{pause:1,gap:2,rate:1,shuf:false},mt:{n:6,pn:10,key:true,unk:true}};
 // state saved by the first GitHub-pages version (same word ids) is carried over once
 function migrateOld(){try{var o=JSON.parse(localStorage.getItem("eng-vocab-trainer-v1")||"null");if(!o)return null;
   return {known:o.known||{},removed:o.removed||{},dir:o.dir,custom:(o.custom||[]).map(function(c){return {id:c.id,sem:"c26",lesson:String(c.lesson),en:c.en,he:c.he,ex:c.ex||""}})}}catch(e){return null}}
